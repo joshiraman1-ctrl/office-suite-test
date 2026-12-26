@@ -6,6 +6,7 @@
   <title>OfficePDF — Free Online PDF Suite</title>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #fdfbf7;
@@ -81,7 +82,7 @@
       color: var(--muted);
       font-size: 0.94rem;
       margin: 6px auto 0;
-      max-width: 680px;
+      max-width: 720px;
     }
 
     .pill-row {
@@ -137,7 +138,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
       gap: 9px;
       margin-bottom: 16px;
     }
@@ -202,7 +203,7 @@
       color: #243040;
     }
 
-    input[type="file"], input[type="text"], select {
+    input[type="file"], input[type="text"], select, textarea {
       width: 100%;
       padding: 11px 12px;
       border: 1.5px solid var(--border-dark);
@@ -211,26 +212,55 @@
       color: var(--text);
       font-size: 0.95rem;
       margin-bottom: 10px;
+      font-family: inherit;
     }
 
-    button.primary {
-      width: 100%;
-      max-width: 280px;
+    textarea.out-box {
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.5;
+      background: #fffdf9;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-top: 8px;
-      background: var(--accent);
-      color: #fff;
-      border: 2px solid #1a3f68;
-      border-bottom: 4px solid #112a46;
-      padding: 12px 20px;
+    }
+
+    button.primary, button.secondary {
+      padding: 11px 18px;
       border-radius: 11px;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       cursor: pointer;
       transition: background 0.15s ease;
     }
 
+    button.primary {
+      width: 100%;
+      max-width: 260px;
+      background: var(--accent);
+      color: #fff;
+      border: 2px solid #1a3f68;
+      border-bottom: 4px solid #112a46;
+    }
+
     button.primary:hover { background: var(--accent-hover); }
-    button.primary:active { transform: translateY(1px); }
+
+    button.secondary {
+      background: var(--pastel-blue);
+      color: #163b63;
+      border: 1.5px solid #9ab9d8;
+      border-bottom: 3px solid #7fa3c7;
+    }
+
+    button.secondary:hover { background: #dceaf7; }
+
+    button.primary:active, button.secondary:active {
+      transform: translateY(1px);
+    }
 
     .status {
       margin-top: 12px;
@@ -295,7 +325,7 @@
     @media (max-width: 520px) {
       h1 { font-size: 1.38rem; }
       .tabs { grid-template-columns: repeat(2, 1fr); }
-      button.primary { max-width: 100%; }
+      button.primary, button.secondary { max-width: 100%; flex: 1 1 auto; }
     }
   </style>
 </head>
@@ -305,7 +335,7 @@
       <span class="logo-badge">PDF</span>
       <h1>OfficePDF</h1>
     </div>
-    <p class="sub">Fast, simple & free browser-based PDF toolkit — merge, split, rotate, convert images, extract JPGs, and add page numbers.</p>
+    <p class="sub">Fast, simple & free browser-based PDF toolkit — merge, split, rotate, convert images, extract JPGs, add page numbers, and extract text with OCR.</p>
     <div class="pill-row">
       <span class="badge">100% Client-Side • Private</span>
     </div>
@@ -316,6 +346,7 @@
       <button class="cat-btn active" data-cat="all">All Tools</button>
       <button class="cat-btn" data-cat="pdf">PDF Tools</button>
       <button class="cat-btn" data-cat="img2pdf">Image to PDF</button>
+      <button class="cat-btn" data-cat="extract">Extract Text & OCR</button>
     </div>
 
     <nav class="tabs" role="tablist" aria-label="PDF Tools">
@@ -325,6 +356,7 @@
       <button class="tab" data-tab="img2pdf" data-cat="img2pdf">Images to PDF</button>
       <button class="tab" data-tab="pdf2jpg" data-cat="pdf">PDF to JPG</button>
       <button class="tab" data-tab="pagenum" data-cat="pdf">Page Numbers</button>
+      <button class="tab" data-tab="extract" data-cat="extract">Extract Text / OCR</button>
     </nav>
 
     <!-- 1. MERGE -->
@@ -406,6 +438,38 @@
       <button class="primary" id="numBtn">Stamp & Download PDF</button>
       <div class="status" id="numStatus"></div>
     </section>
+
+    <!-- 7. EXTRACT TEXT & OCR -->
+    <section id="extract" class="panel">
+      <h2>Extract Text & OCR</h2>
+      <p class="hint">Extract text from digital PDFs instantly, or run <strong>OCR</strong> on scanned PDFs and JPG/PNG images (English & Hindi).</p>
+      <label for="extractFile">Select a PDF or Image (JPG/PNG)</label>
+      <input id="extractFile" type="file" accept="application/pdf,image/jpeg,image/png" />
+
+      <label for="extractMode">Extraction Mode</label>
+      <select id="extractMode">
+        <option value="auto">Fast Text Extract (Digital PDF)</option>
+        <option value="ocr">OCR Scan (Scanned PDF / Photo)</option>
+      </select>
+
+      <label for="ocrLang">OCR Language (used in OCR mode)</label>
+      <select id="ocrLang">
+        <option value="eng" selected>English</option>
+        <option value="hin">Hindi (हिन्दी)</option>
+        <option value="eng+hin">English + Hindi</option>
+      </select>
+
+      <div class="btn-row">
+        <button class="primary" id="extractBtn">Extract Text</button>
+        <button class="secondary" id="copyTextBtn" type="button">Copy Text</button>
+        <button class="secondary" id="downloadTxtBtn" type="button">Download .txt</button>
+      </div>
+
+      <div class="status" id="extractStatus"></div>
+
+      <label for="extractedOutput">Extracted Text</label>
+      <textarea id="extractedOutput" class="out-box" placeholder="Extracted text will appear here..."></textarea>
+    </section>
   </main>
 
   <footer>
@@ -452,6 +516,8 @@
       });
       if (cat === 'img2pdf') {
         activateTab('img2pdf');
+      } else if (cat === 'extract') {
+        activateTab('extract');
       } else {
         const currentActive = document.querySelector('.tab.active');
         if (!currentActive || currentActive.classList.contains('hidden-tab')) {
@@ -475,8 +541,8 @@
       el.classList.add('show');
     }
 
-    function downloadBytes(bytes, filename) {
-      const blob = new Blob([bytes], { type: 'application/pdf' });
+    function downloadBytes(bytes, filename, mime = 'application/pdf') {
+      const blob = new Blob([bytes], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -651,6 +717,112 @@
       } catch (e) {
         setStatus('numStatus', 'Error: Could not add page numbers to this PDF.');
       }
+    });
+
+    // 7. EXTRACT TEXT & OCR
+    document.getElementById('extractBtn').addEventListener('click', async () => {
+      const file = document.getElementById('extractFile').files?.[0];
+      const mode = document.getElementById('extractMode').value;
+      const lang = document.getElementById('ocrLang').value;
+      const outBox = document.getElementById('extractedOutput');
+
+      if (!file) return setStatus('extractStatus', 'Please select a PDF or JPG/PNG image.');
+      outBox.value = '';
+
+      const isImage = file.type.startsWith('image/');
+
+      try {
+        // Direct OCR on image files
+        if (isImage || mode === 'ocr') {
+          if (!window.Tesseract) {
+            return setStatus('extractStatus', 'OCR engine could not load. Please check your internet connection.');
+          }
+
+          if (isImage) {
+            setStatus('extractStatus', 'Running OCR on image... please wait.');
+            const res = await Tesseract.recognize(file, lang, {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  setStatus('extractStatus', `OCR Progress: ${Math.round((m.progress || 0) * 100)}%`);
+                }
+              }
+            });
+            outBox.value = (res.data.text || '').trim();
+            return setStatus('extractStatus', 'Done! OCR text extracted from image.');
+          }
+
+          // OCR on PDF pages
+          const data = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data }).promise;
+          let fullText = '';
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            setStatus('extractStatus', `Rendering page ${i} of ${pdf.numPages} for OCR...`);
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 2 });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            const res = await Tesseract.recognize(canvas, lang, {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  setStatus('extractStatus', `OCR Page ${i}/${pdf.numPages}: ${Math.round((m.progress || 0) * 100)}%`);
+                }
+              }
+            });
+            fullText += `--- Page ${i} ---\n${(res.data.text || '').trim()}\n\n`;
+          }
+          outBox.value = fullText.trim();
+          setStatus('extractStatus', `Done! OCR completed for ${pdf.numPages} page(s).`);
+          return;
+        }
+
+        // Fast digital PDF text extraction
+        setStatus('extractStatus', 'Extracting text from PDF...');
+        const data = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        let fullText = '';
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent();
+          const pageText = tc.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim();
+          fullText += `--- Page ${i} ---\n${pageText}\n\n`;
+        }
+
+        outBox.value = fullText.trim();
+        if (!fullText.replace(/--- Page \d+ ---/g, '').trim()) {
+          setStatus('extractStatus', 'No selectable text found. Switch Extraction Mode to "OCR Scan" for scanned PDFs.');
+        } else {
+          setStatus('extractStatus', `Done! Extracted text from ${pdf.numPages} page(s).`);
+        }
+      } catch (e) {
+        setStatus('extractStatus', 'Error: Could not extract text from this file.');
+      }
+    });
+
+    document.getElementById('copyTextBtn').addEventListener('click', async () => {
+      const text = document.getElementById('extractedOutput').value;
+      if (!text.trim()) return setStatus('extractStatus', 'Nothing to copy yet.');
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('extractStatus', 'Copied to clipboard!');
+      } catch (_) {
+        const box = document.getElementById('extractedOutput');
+        box.select();
+        document.execCommand('copy');
+        setStatus('extractStatus', 'Copied to clipboard!');
+      }
+    });
+
+    document.getElementById('downloadTxtBtn').addEventListener('click', () => {
+      const text = document.getElementById('extractedOutput').value;
+      if (!text.trim()) return setStatus('extractStatus', 'Nothing to download yet.');
+      downloadBytes(text, 'officepdf-extracted-text.txt', 'text/plain;charset=utf-8');
+      setStatus('extractStatus', 'Downloaded officepdf-extracted-text.txt');
     });
   </script>
 </body>
