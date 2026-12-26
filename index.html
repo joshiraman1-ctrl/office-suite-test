@@ -3,142 +3,331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDF Suite — Merge, Split, Rotate & Image to PDF</title>
+  <title>OfficePDF — Free Online PDF Suite</title>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
-      --bg: #f7f5f0;
-      --card: #ffffff;
-      --text: #1c2430;
-      --muted: #5a6577;
-      --accent: #1d4ed8;
-      --border: #dfe4ec;
+      --bg: #fdfbf7;
+      --surface: #fffdf9;
+      --pastel: #f3ede0;
+      --pastel-blue: #e8f1f8;
+      --pastel-mint: #e6f4ee;
+      --text: #1f2937;
+      --muted: #525d6d;
+      --accent: #25578f;
+      --accent-hover: #1b426d;
+      --border-light: #e7dfd1;
+      --border-dark: #c9beaa;
       --ok: #0f766e;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: linear-gradient(180deg, #fdfbf7 0%, #f5efe3 100%);
       color: var(--text);
       line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
     }
+
+    input, select, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 20px;
+      background: linear-gradient(135deg, #fffdf9 0%, #f4ede0 100%);
+      border-bottom: 2px solid var(--border-dark);
+      box-shadow: 0 3px 10px rgba(31, 41, 55, 0.06);
+      padding: 18px 14px;
+      text-align: center;
     }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 20px; }
-    h1 { margin: 0 0 6px; font-size: 1.45rem; }
-    .sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
-    .badge {
-      display: inline-block;
+
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .logo-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px outset #5a87bc;
+      box-shadow: 0 2px 6px rgba(37, 87, 143, 0.25);
+      letter-spacing: 0.4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      color: #162438;
+      letter-spacing: -0.3px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin: 6px auto 0;
+      max-width: 680px;
+    }
+
+    .pill-row {
       margin-top: 10px;
-      font-size: 0.82rem;
-      color: var(--ok);
-      background: #e6f4f1;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      font-weight: 600;
+      border: 1px solid #b8d8cc;
+      background: var(--pastel-mint);
+      color: var(--ok);
     }
+
+    .badge.info {
+      background: var(--pastel-blue);
+      border-color: #bfd4e8;
+      color: #1e4b7a;
+    }
+
+    main {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 10px 24px;
+      flex: 1;
+    }
+
     .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 9px;
+      margin-bottom: 16px;
     }
+
     .tab {
-      border: 1px solid var(--border);
-      background: var(--card);
+      background: var(--surface);
       color: var(--text);
-      padding: 10px 14px;
-      border-radius: 10px;
+      border: 2px solid var(--border-light);
+      border-bottom: 3px solid var(--border-dark);
+      border-right: 3px solid var(--border-dark);
+      padding: 11px 10px;
+      border-radius: 12px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-align: center;
+      transition: transform 0.1s ease, background 0.15s ease;
     }
+
+    .tab:hover { background: var(--pastel); }
+
     .tab.active {
       background: var(--accent);
       color: #fff;
-      border-color: var(--accent);
+      border-color: #1a3f68;
+      border-bottom-color: #112a46;
+      border-right-color: #112a46;
+      transform: translateY(-1px);
     }
+
     .panel {
       display: none;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
+      background: var(--surface);
+      border: 2px solid var(--border-light);
+      border-bottom: 4px solid var(--border-dark);
+      border-right: 4px solid var(--border-dark);
+      border-radius: 16px;
+      padding: 20px 16px;
+      box-shadow: 0 6px 18px rgba(31, 41, 55, 0.05);
     }
+
     .panel.active { display: block; }
-    label { display: block; font-weight: 600; margin-bottom: 6px; }
+
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      color: #162438;
+    }
+
+    .hint {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 10px 0 6px;
+      color: #243040;
+    }
+
     input[type="file"], input[type="text"], select {
       width: 100%;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 14px;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 10px;
       background: #fff;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 10px;
     }
+
     button.primary {
+      width: 100%;
+      max-width: 280px;
+      margin-top: 8px;
       background: var(--accent);
       color: #fff;
-      border: 0;
-      padding: 11px 18px;
-      border-radius: 9px;
-      font-weight: 600;
+      border: 2px solid #1a3f68;
+      border-bottom: 4px solid #112a46;
+      padding: 12px 20px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 0.96rem;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
+
+    button.primary:hover { background: var(--accent-hover); }
+    button.primary:active { transform: translateY(1px); }
+
     .status {
-      margin-top: 14px;
-      font-size: 0.92rem;
-      color: var(--muted);
-      min-height: 22px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--pastel);
+      border: 1px solid var(--border-light);
+      font-size: 0.9rem;
+      color: #2c3747;
+      min-height: 20px;
+      display: none;
     }
+
+    .status.show { display: block; }
+
+    .jpg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .jpg-card {
+      background: #fff;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .jpg-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+    }
+
+    .jpg-card a {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 10px;
+      background: var(--pastel-blue);
+      color: #163b63;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid #b5cce2;
+    }
+
     footer {
-      max-width: 920px;
-      margin: 24px auto 40px;
-      padding: 0 20px;
+      background: var(--surface);
+      border-top: 2px solid var(--border-dark);
+      padding: 16px 14px;
+      text-align: center;
       color: var(--muted);
       font-size: 0.85rem;
+    }
+
+    footer strong { color: var(--text); }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 1.38rem; }
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      button.primary { max-width: 100%; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="wrap" style="padding:0;">
-      <h1>PDF Utility Suite</h1>
-      <p class="sub">Merge, split, rotate, and convert images to PDF directly in your browser.</p>
-      <span class="badge">100% Client-Side • Files Never Uploaded</span>
+    <div class="brand-row">
+      <span class="logo-badge">PDF</span>
+      <h1>OfficePDF</h1>
+    </div>
+    <p class="sub">Fast, simple & free browser-based PDF toolkit — merge, split, rotate, convert images, extract JPGs, and add page numbers.</p>
+    <div class="pill-row">
+      <span class="badge">100% Client-Side • Private</span>
+      <span class="badge info">No Upload • Instant Download</span>
     </div>
   </header>
 
-  <main class="wrap">
-    <div class="tabs" role="tablist">
+  <main>
+    <nav class="tabs" role="tablist" aria-label="PDF Tools">
       <button class="tab active" data-tab="merge">Merge PDFs</button>
       <button class="tab" data-tab="split">Split / Extract</button>
       <button class="tab" data-tab="rotate">Rotate Pages</button>
       <button class="tab" data-tab="img2pdf">Images to PDF</button>
-    </div>
+      <button class="tab" data-tab="pdf2jpg">PDF to JPG</button>
+      <button class="tab" data-tab="pagenum">Page Numbers</button>
+    </nav>
 
-    <!-- MERGE -->
+    <!-- 1. MERGE -->
     <section id="merge" class="panel active">
+      <h2>Merge PDFs</h2>
+      <p class="hint">Combine two or more PDF files into one single document in the order selected.</p>
       <label for="mergeFiles">Select 2 or more PDF files</label>
       <input id="mergeFiles" type="file" accept="application/pdf" multiple />
       <button class="primary" id="mergeBtn">Merge & Download PDF</button>
       <div class="status" id="mergeStatus"></div>
     </section>
 
-    <!-- SPLIT -->
+    <!-- 2. SPLIT -->
     <section id="split" class="panel">
+      <h2>Split / Extract Pages</h2>
+      <p class="hint">Keep only the pages you need (for example: <strong>1-3, 5</strong>).</p>
       <label for="splitFile">Select a PDF file</label>
       <input id="splitFile" type="file" accept="application/pdf" />
-      <label for="splitRanges">Page numbers / ranges (example: 1-3, 5)</label>
-      <input id="splitRanges" type="text" placeholder="1-2, 4" />
+      <label for="splitRanges">Page numbers / ranges</label>
+      <input id="splitRanges" type="text" placeholder="e.g. 1-2, 4" />
       <button class="primary" id="splitBtn">Extract & Download PDF</button>
       <div class="status" id="splitStatus"></div>
     </section>
 
-    <!-- ROTATE -->
+    <!-- 3. ROTATE -->
     <section id="rotate" class="panel">
+      <h2>Rotate Pages</h2>
+      <p class="hint">Rotate all pages of your PDF cleanly by 90°, 180°, or 270°.</p>
       <label for="rotateFile">Select a PDF file</label>
       <input id="rotateFile" type="file" accept="application/pdf" />
       <label for="rotateDeg">Rotation angle</label>
@@ -151,35 +340,94 @@
       <div class="status" id="rotateStatus"></div>
     </section>
 
-    <!-- IMAGES TO PDF -->
+    <!-- 4. IMAGES TO PDF -->
     <section id="img2pdf" class="panel">
-      <label for="imgFiles">Select JPG or PNG images (in order)</label>
+      <h2>Images to PDF</h2>
+      <p class="hint">Convert JPG or PNG photos into a single print-ready PDF file.</p>
+      <label for="imgFiles">Select JPG or PNG images</label>
       <input id="imgFiles" type="file" accept="image/jpeg,image/png" multiple />
       <button class="primary" id="imgBtn">Create & Download PDF</button>
       <div class="status" id="imgStatus"></div>
     </section>
+
+    <!-- 5. PDF TO JPG -->
+    <section id="pdf2jpg" class="panel">
+      <h2>PDF to JPG Converter</h2>
+      <p class="hint">Convert every page of a PDF into high-clarity JPG images and download each page directly.</p>
+      <label for="pdf2jpgFile">Select a PDF file</label>
+      <input id="pdf2jpgFile" type="file" accept="application/pdf" />
+      <label for="jpgScale">Image Quality</label>
+      <select id="jpgScale">
+        <option value="1.5">Standard (Faster)</option>
+        <option value="2" selected>High (Recommended)</option>
+        <option value="2.5">Extra Sharp</option>
+      </select>
+      <button class="primary" id="pdf2jpgBtn">Convert to JPGs</button>
+      <div class="status" id="pdf2jpgStatus"></div>
+      <div class="jpg-grid" id="jpgGrid"></div>
+    </section>
+
+    <!-- 6. ADD PAGE NUMBERS -->
+    <section id="pagenum" class="panel">
+      <h2>Add Page Numbers</h2>
+      <p class="hint">Stamp neat page numbers (1, 2, 3...) at the bottom centre of every page.</p>
+      <label for="numFile">Select a PDF file</label>
+      <input id="numFile" type="file" accept="application/pdf" />
+      <label for="numStyle">Numbering Style</label>
+      <select id="numStyle">
+        <option value="simple">1, 2, 3</option>
+        <option value="of">Page 1 of N</option>
+      </select>
+      <button class="primary" id="numBtn">Stamp & Download PDF</button>
+      <div class="status" id="numStatus"></div>
+    </section>
   </main>
 
   <footer>
-    <strong>Privacy & Disclaimer:</strong> Independent browser-based PDF utility. All processing runs locally on your device; no files are stored on a server.
+    <strong>OfficePDF</strong> — Independent browser-based PDF utility, not affiliated with any commercial PDF or office suite brand. All files are processed locally on your device and never uploaded to any server.<br />
+    &copy; 2026 <strong>OfficePDF</strong>. All Rights Reserved.
   </footer>
 
   <script>
-    const { PDFDocument, degrees } = PDFLib;
+    // Anti-Theft Protection (Right-click, DevTools shortcuts, Save/View-Source lock)
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
+        (e.ctrlKey && ['u', 's'].includes(k))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    });
 
-    // Tabs + remember last used tool locally
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const { PDFDocument, degrees, StandardFonts, rgb } = PDFLib;
+
     const tabs = document.querySelectorAll('.tab');
     const panels = document.querySelectorAll('.panel');
     function activateTab(name) {
       tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
       panels.forEach(p => p.classList.toggle('active', p.id === name));
-      try { localStorage.setItem('pdf_suite_tab', name); } catch (_) {}
+      try { localStorage.setItem('officepdf_tab', name); } catch (_) {}
     }
     tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     try {
-      const savedTab = localStorage.getItem('pdf_suite_tab');
-      if (savedTab && document.getElementById(savedTab)) activateTab(savedTab);
+      const saved = localStorage.getItem('officepdf_tab');
+      if (saved && document.getElementById(saved)) activateTab(saved);
     } catch (_) {}
+
+    function setStatus(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.classList.add('show');
+    }
 
     function downloadBytes(bytes, filename) {
       const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -187,7 +435,9 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
@@ -209,12 +459,11 @@
       return Array.from(pages).sort((x, y) => x - y);
     }
 
-    // MERGE
+    // 1. MERGE
     document.getElementById('mergeBtn').addEventListener('click', async () => {
-      const status = document.getElementById('mergeStatus');
       const files = Array.from(document.getElementById('mergeFiles').files || []);
-      if (files.length < 2) return (status.textContent = 'Please select at least 2 PDF files.');
-      status.textContent = 'Merging...';
+      if (files.length < 2) return setStatus('mergeStatus', 'Please select at least 2 PDF files.');
+      setStatus('mergeStatus', 'Merging your PDFs...');
       try {
         const merged = await PDFDocument.create();
         for (const f of files) {
@@ -222,57 +471,56 @@
           const copied = await merged.copyPages(doc, doc.getPageIndices());
           copied.forEach(p => merged.addPage(p));
         }
-        downloadBytes(await merged.save(), 'merged.pdf');
-        status.textContent = 'Done! merged.pdf downloaded.';
+        downloadBytes(await merged.save(), 'officepdf-merged.pdf');
+        setStatus('mergeStatus', 'Done! officepdf-merged.pdf downloaded.');
       } catch (e) {
-        status.textContent = 'Error: Could not merge one of the PDFs (may be encrypted).';
+        setStatus('mergeStatus', 'Error: Could not merge one of the PDFs (it may be password-protected).');
       }
     });
 
-    // SPLIT
+    // 2. SPLIT
     document.getElementById('splitBtn').addEventListener('click', async () => {
-      const status = document.getElementById('splitStatus');
       const file = document.getElementById('splitFile').files?.[0];
       const rangeStr = document.getElementById('splitRanges').value;
-      if (!file) return (status.textContent = 'Please select a PDF file.');
-      status.textContent = 'Extracting pages...';
+      if (!file) return setStatus('splitStatus', 'Please select a PDF file.');
+      setStatus('splitStatus', 'Extracting pages...');
       try {
         const src = await PDFDocument.load(await file.arrayBuffer());
         const indices = parseRanges(rangeStr, src.getPageCount());
-        if (!indices.length) return (status.textContent = 'Enter valid page numbers within 1-' + src.getPageCount());
+        if (!indices.length) {
+          return setStatus('splitStatus', 'Enter valid page numbers between 1 and ' + src.getPageCount() + '.');
+        }
         const out = await PDFDocument.create();
         const copied = await out.copyPages(src, indices);
         copied.forEach(p => out.addPage(p));
-        downloadBytes(await out.save(), 'extracted.pdf');
-        status.textContent = 'Done! extracted.pdf downloaded.';
+        downloadBytes(await out.save(), 'officepdf-extracted.pdf');
+        setStatus('splitStatus', 'Done! officepdf-extracted.pdf downloaded.');
       } catch (e) {
-        status.textContent = 'Error: Could not process this PDF.';
+        setStatus('splitStatus', 'Error: Could not process this PDF.');
       }
     });
 
-    // ROTATE
+    // 3. ROTATE
     document.getElementById('rotateBtn').addEventListener('click', async () => {
-      const status = document.getElementById('rotateStatus');
       const file = document.getElementById('rotateFile').files?.[0];
       const angle = parseInt(document.getElementById('rotateDeg').value, 10);
-      if (!file) return (status.textContent = 'Please select a PDF file.');
-      status.textContent = 'Rotating pages...';
+      if (!file) return setStatus('rotateStatus', 'Please select a PDF file.');
+      setStatus('rotateStatus', 'Rotating pages...');
       try {
         const doc = await PDFDocument.load(await file.arrayBuffer());
         doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
-        downloadBytes(await doc.save(), 'rotated.pdf');
-        status.textContent = 'Done! rotated.pdf downloaded.';
+        downloadBytes(await doc.save(), 'officepdf-rotated.pdf');
+        setStatus('rotateStatus', 'Done! officepdf-rotated.pdf downloaded.');
       } catch (e) {
-        status.textContent = 'Error: Could not rotate this PDF.';
+        setStatus('rotateStatus', 'Error: Could not rotate this PDF.');
       }
     });
 
-    // IMAGES TO PDF
+    // 4. IMAGES TO PDF
     document.getElementById('imgBtn').addEventListener('click', async () => {
-      const status = document.getElementById('imgStatus');
       const files = Array.from(document.getElementById('imgFiles').files || []);
-      if (!files.length) return (status.textContent = 'Please select at least one JPG or PNG image.');
-      status.textContent = 'Building PDF...';
+      if (!files.length) return setStatus('imgStatus', 'Please select at least one JPG or PNG image.');
+      setStatus('imgStatus', 'Building your PDF...');
       try {
         const doc = await PDFDocument.create();
         for (const f of files) {
@@ -281,10 +529,81 @@
           const page = doc.addPage([img.width, img.height]);
           page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
         }
-        downloadBytes(await doc.save(), 'images-to-pdf.pdf');
-        status.textContent = 'Done! images-to-pdf.pdf downloaded.';
+        downloadBytes(await doc.save(), 'officepdf-images.pdf');
+        setStatus('imgStatus', 'Done! officepdf-images.pdf downloaded.');
       } catch (e) {
-        status.textContent = 'Error: Could not convert one of the images.';
+        setStatus('imgStatus', 'Error: Could not convert one of the images.');
+      }
+    });
+
+    // 5. PDF TO JPG
+    document.getElementById('pdf2jpgBtn').addEventListener('click', async () => {
+      const file = document.getElementById('pdf2jpgFile').files?.[0];
+      const scale = parseFloat(document.getElementById('jpgScale').value);
+      const grid = document.getElementById('jpgGrid');
+      grid.innerHTML = '';
+      if (!file) return setStatus('pdf2jpgStatus', 'Please select a PDF file.');
+      setStatus('pdf2jpgStatus', 'Converting pages to JPG...');
+      try {
+        const data = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const imgUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+          const card = document.createElement('div');
+          card.className = 'jpg-card';
+          const img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = 'Page ' + i;
+          const link = document.createElement('a');
+          link.href = imgUrl;
+          link.download = `officepdf-page-${i}.jpg`;
+          link.textContent = `Download Page ${i}`;
+          card.appendChild(img);
+          card.appendChild(link);
+          grid.appendChild(card);
+        }
+        setStatus('pdf2jpgStatus', `Done! ${pdf.numPages} page(s) ready to download below.`);
+      } catch (e) {
+        setStatus('pdf2jpgStatus', 'Error: Could not render this PDF to JPG.');
+      }
+    });
+
+    // 6. ADD PAGE NUMBERS
+    document.getElementById('numBtn').addEventListener('click', async () => {
+      const file = document.getElementById('numFile').files?.[0];
+      const style = document.getElementById('numStyle').value;
+      if (!file) return setStatus('numStatus', 'Please select a PDF file.');
+      setStatus('numStatus', 'Adding page numbers...');
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        const pages = doc.getPages();
+        const total = pages.length;
+        pages.forEach((page, idx) => {
+          const { width } = page.getSize();
+          const label = style === 'of' ? `Page ${idx + 1} of ${total}` : `${idx + 1}`;
+          const fontSize = 11;
+          const textWidth = font.widthOfTextAtSize(label, fontSize);
+          page.drawText(label, {
+            x: (width - textWidth) / 2,
+            y: 18,
+            size: fontSize,
+            font,
+            color: rgb(0.2, 0.25, 0.35),
+          });
+        });
+        downloadBytes(await doc.save(), 'officepdf-numbered.pdf');
+        setStatus('numStatus', 'Done! officepdf-numbered.pdf downloaded.');
+      } catch (e) {
+        setStatus('numStatus', 'Error: Could not add page numbers to this PDF.');
       }
     });
   </script>
