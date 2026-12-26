@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Suite — Merge, Split, Rotate & Image to PDF</title>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --card: #ffffff;
+      --text: #1c2430;
+      --muted: #5a6577;
+      --accent: #1d4ed8;
+      --border: #dfe4ec;
+      --ok: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--ok);
+      background: #e6f4f1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .panel.active { display: block; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type="file"], input[type="text"], select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 11px 18px;
+      border-radius: 9px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      min-height: 22px;
+    }
+    footer {
+      max-width: 920px;
+      margin: 24px auto 40px;
+      padding: 0 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="padding:0;">
+      <h1>PDF Utility Suite</h1>
+      <p class="sub">Merge, split, rotate, and convert images to PDF directly in your browser.</p>
+      <span class="badge">100% Client-Side • Files Never Uploaded</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="merge">Merge PDFs</button>
+      <button class="tab" data-tab="split">Split / Extract</button>
+      <button class="tab" data-tab="rotate">Rotate Pages</button>
+      <button class="tab" data-tab="img2pdf">Images to PDF</button>
+    </div>
+
+    <!-- MERGE -->
+    <section id="merge" class="panel active">
+      <label for="mergeFiles">Select 2 or more PDF files</label>
+      <input id="mergeFiles" type="file" accept="application/pdf" multiple />
+      <button class="primary" id="mergeBtn">Merge & Download PDF</button>
+      <div class="status" id="mergeStatus"></div>
+    </section>
+
+    <!-- SPLIT -->
+    <section id="split" class="panel">
+      <label for="splitFile">Select a PDF file</label>
+      <input id="splitFile" type="file" accept="application/pdf" />
+      <label for="splitRanges">Page numbers / ranges (example: 1-3, 5)</label>
+      <input id="splitRanges" type="text" placeholder="1-2, 4" />
+      <button class="primary" id="splitBtn">Extract & Download PDF</button>
+      <div class="status" id="splitStatus"></div>
+    </section>
+
+    <!-- ROTATE -->
+    <section id="rotate" class="panel">
+      <label for="rotateFile">Select a PDF file</label>
+      <input id="rotateFile" type="file" accept="application/pdf" />
+      <label for="rotateDeg">Rotation angle</label>
+      <select id="rotateDeg">
+        <option value="90">90° Clockwise</option>
+        <option value="180">180°</option>
+        <option value="270">270° (90° Counter-clockwise)</option>
+      </select>
+      <button class="primary" id="rotateBtn">Rotate & Download PDF</button>
+      <div class="status" id="rotateStatus"></div>
+    </section>
+
+    <!-- IMAGES TO PDF -->
+    <section id="img2pdf" class="panel">
+      <label for="imgFiles">Select JPG or PNG images (in order)</label>
+      <input id="imgFiles" type="file" accept="image/jpeg,image/png" multiple />
+      <button class="primary" id="imgBtn">Create & Download PDF</button>
+      <div class="status" id="imgStatus"></div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Privacy & Disclaimer:</strong> Independent browser-based PDF utility. All processing runs locally on your device; no files are stored on a server.
+  </footer>
+
+  <script>
+    const { PDFDocument, degrees } = PDFLib;
+
+    // Tabs + remember last used tool locally
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.panel');
+    function activateTab(name) {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+      panels.forEach(p => p.classList.toggle('active', p.id === name));
+      try { localStorage.setItem('pdf_suite_tab', name); } catch (_) {}
+    }
+    tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
+    try {
+      const savedTab = localStorage.getItem('pdf_suite_tab');
+      if (savedTab && document.getElementById(savedTab)) activateTab(savedTab);
+    } catch (_) {}
+
+    function downloadBytes(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function parseRanges(input, maxPages) {
+      const pages = new Set();
+      input.split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+        if (part.includes('-')) {
+          const [a, b] = part.split('-').map(n => parseInt(n, 10));
+          if (!isNaN(a) && !isNaN(b)) {
+            for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
+              if (i >= 1 && i <= maxPages) pages.add(i - 1);
+            }
+          }
+        } else {
+          const n = parseInt(part, 10);
+          if (!isNaN(n) && n >= 1 && n <= maxPages) pages.add(n - 1);
+        }
+      });
+      return Array.from(pages).sort((x, y) => x - y);
+    }
+
+    // MERGE
+    document.getElementById('mergeBtn').addEventListener('click', async () => {
+      const status = document.getElementById('mergeStatus');
+      const files = Array.from(document.getElementById('mergeFiles').files || []);
+      if (files.length < 2) return (status.textContent = 'Please select at least 2 PDF files.');
+      status.textContent = 'Merging...';
+      try {
+        const merged = await PDFDocument.create();
+        for (const f of files) {
+          const doc = await PDFDocument.load(await f.arrayBuffer());
+          const copied = await merged.copyPages(doc, doc.getPageIndices());
+          copied.forEach(p => merged.addPage(p));
+        }
+        downloadBytes(await merged.save(), 'merged.pdf');
+        status.textContent = 'Done! merged.pdf downloaded.';
+      } catch (e) {
+        status.textContent = 'Error: Could not merge one of the PDFs (may be encrypted).';
+      }
+    });
+
+    // SPLIT
+    document.getElementById('splitBtn').addEventListener('click', async () => {
+      const status = document.getElementById('splitStatus');
+      const file = document.getElementById('splitFile').files?.[0];
+      const rangeStr = document.getElementById('splitRanges').value;
+      if (!file) return (status.textContent = 'Please select a PDF file.');
+      status.textContent = 'Extracting pages...';
+      try {
+        const src = await PDFDocument.load(await file.arrayBuffer());
+        const indices = parseRanges(rangeStr, src.getPageCount());
+        if (!indices.length) return (status.textContent = 'Enter valid page numbers within 1-' + src.getPageCount());
+        const out = await PDFDocument.create();
+        const copied = await out.copyPages(src, indices);
+        copied.forEach(p => out.addPage(p));
+        downloadBytes(await out.save(), 'extracted.pdf');
+        status.textContent = 'Done! extracted.pdf downloaded.';
+      } catch (e) {
+        status.textContent = 'Error: Could not process this PDF.';
+      }
+    });
+
+    // ROTATE
+    document.getElementById('rotateBtn').addEventListener('click', async () => {
+      const status = document.getElementById('rotateStatus');
+      const file = document.getElementById('rotateFile').files?.[0];
+      const angle = parseInt(document.getElementById('rotateDeg').value, 10);
+      if (!file) return (status.textContent = 'Please select a PDF file.');
+      status.textContent = 'Rotating pages...';
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
+        downloadBytes(await doc.save(), 'rotated.pdf');
+        status.textContent = 'Done! rotated.pdf downloaded.';
+      } catch (e) {
+        status.textContent = 'Error: Could not rotate this PDF.';
+      }
+    });
+
+    // IMAGES TO PDF
+    document.getElementById('imgBtn').addEventListener('click', async () => {
+      const status = document.getElementById('imgStatus');
+      const files = Array.from(document.getElementById('imgFiles').files || []);
+      if (!files.length) return (status.textContent = 'Please select at least one JPG or PNG image.');
+      status.textContent = 'Building PDF...';
+      try {
+        const doc = await PDFDocument.create();
+        for (const f of files) {
+          const bytes = await f.arrayBuffer();
+          const img = f.type === 'image/png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+          const page = doc.addPage([img.width, img.height]);
+          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+        }
+        downloadBytes(await doc.save(), 'images-to-pdf.pdf');
+        status.textContent = 'Done! images-to-pdf.pdf downloaded.';
+      } catch (e) {
+        status.textContent = 'Error: Could not convert one of the images.';
+      }
+    });
+  </script>
+</body>
+</html>
