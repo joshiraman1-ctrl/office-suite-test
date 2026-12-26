@@ -102,18 +102,37 @@
       color: var(--ok);
     }
 
-    .badge.info {
-      background: var(--pastel-blue);
-      border-color: #bfd4e8;
-      color: #1e4b7a;
-    }
-
     main {
       width: 100%;
       max-width: 980px;
       margin: 0 auto;
       padding: 14px 10px 24px;
       flex: 1;
+    }
+
+    .cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .cat-btn {
+      background: var(--pastel);
+      color: #1e2d40;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: #162438;
+      color: #fff;
+      border-color: #162438;
     }
 
     .tabs {
@@ -138,6 +157,7 @@
       transition: transform 0.1s ease, background 0.15s ease;
     }
 
+    .tab.hidden-tab { display: none; }
     .tab:hover { background: var(--pastel); }
 
     .tab.active {
@@ -267,7 +287,7 @@
       padding: 16px 14px;
       text-align: center;
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 0.88rem;
     }
 
     footer strong { color: var(--text); }
@@ -288,18 +308,23 @@
     <p class="sub">Fast, simple & free browser-based PDF toolkit — merge, split, rotate, convert images, extract JPGs, and add page numbers.</p>
     <div class="pill-row">
       <span class="badge">100% Client-Side • Private</span>
-      <span class="badge info">No Upload • Instant Download</span>
     </div>
   </header>
 
   <main>
+    <div class="cat-bar" role="group" aria-label="Tool Categories">
+      <button class="cat-btn active" data-cat="all">All Tools</button>
+      <button class="cat-btn" data-cat="pdf">PDF Tools</button>
+      <button class="cat-btn" data-cat="img2pdf">Image to PDF</button>
+    </div>
+
     <nav class="tabs" role="tablist" aria-label="PDF Tools">
-      <button class="tab active" data-tab="merge">Merge PDFs</button>
-      <button class="tab" data-tab="split">Split / Extract</button>
-      <button class="tab" data-tab="rotate">Rotate Pages</button>
-      <button class="tab" data-tab="img2pdf">Images to PDF</button>
-      <button class="tab" data-tab="pdf2jpg">PDF to JPG</button>
-      <button class="tab" data-tab="pagenum">Page Numbers</button>
+      <button class="tab active" data-tab="merge" data-cat="pdf">Merge PDFs</button>
+      <button class="tab" data-tab="split" data-cat="pdf">Split / Extract</button>
+      <button class="tab" data-tab="rotate" data-cat="pdf">Rotate Pages</button>
+      <button class="tab" data-tab="img2pdf" data-cat="img2pdf">Images to PDF</button>
+      <button class="tab" data-tab="pdf2jpg" data-cat="pdf">PDF to JPG</button>
+      <button class="tab" data-tab="pagenum" data-cat="pdf">Page Numbers</button>
     </nav>
 
     <!-- 1. MERGE -->
@@ -384,8 +409,7 @@
   </main>
 
   <footer>
-    <strong>OfficePDF</strong> — Independent browser-based PDF utility, not affiliated with any commercial PDF or office suite brand. All files are processed locally on your device and never uploaded to any server.<br />
-    &copy; 2026 <strong>OfficePDF</strong>. All Rights Reserved.
+    <strong>OfficePDF</strong> All Rights Reserved.
   </footer>
 
   <script>
@@ -410,14 +434,36 @@
 
     const { PDFDocument, degrees, StandardFonts, rgb } = PDFLib;
 
+    const catBtns = document.querySelectorAll('.cat-btn');
     const tabs = document.querySelectorAll('.tab');
     const panels = document.querySelectorAll('.panel');
+
     function activateTab(name) {
       tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
       panels.forEach(p => p.classList.toggle('active', p.id === name));
       try { localStorage.setItem('officepdf_tab', name); } catch (_) {}
     }
+
+    function applyCategory(cat) {
+      catBtns.forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+      tabs.forEach(t => {
+        const match = cat === 'all' || t.dataset.cat === cat;
+        t.classList.toggle('hidden-tab', !match);
+      });
+      if (cat === 'img2pdf') {
+        activateTab('img2pdf');
+      } else {
+        const currentActive = document.querySelector('.tab.active');
+        if (!currentActive || currentActive.classList.contains('hidden-tab')) {
+          const firstVisible = document.querySelector('.tab:not(.hidden-tab)');
+          if (firstVisible) activateTab(firstVisible.dataset.tab);
+        }
+      }
+    }
+
+    catBtns.forEach(b => b.addEventListener('click', () => applyCategory(b.dataset.cat)));
     tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
+
     try {
       const saved = localStorage.getItem('officepdf_tab');
       if (saved && document.getElementById(saved)) activateTab(saved);
