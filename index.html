@@ -221,6 +221,40 @@
       gap: 12px;
     }
 
+    .preview-compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .preview-box {
+      background: #fff;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .preview-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #162438;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .preview-box img, .preview-box canvas {
+      max-width: 100%;
+      max-height: 260px;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      display: inline-block;
+    }
+
     .slider-box {
       background: var(--pastel);
       border: 1.5px solid var(--border-dark);
@@ -256,6 +290,12 @@
       border-radius: 10px;
       padding: 8px;
       text-align: center;
+      cursor: pointer;
+    }
+
+    .img-item.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 87, 143, 0.25);
     }
 
     .img-item img {
@@ -476,6 +516,12 @@
         <option value="180">180°</option>
         <option value="270">270° (90° Counter-clockwise)</option>
       </select>
+      <div class="preview-compare" id="rotatePreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">PDF Page 1 Preview</div>
+          <canvas id="rotatePreviewCanvas"></canvas>
+        </div>
+      </div>
       <button class="primary" id="rotateBtn">Rotate & Download PDF</button>
       <div class="status" id="rotateStatus"></div>
     </section>
@@ -483,11 +529,22 @@
     <!-- 4. IMAGES TO PDF -->
     <section id="img2pdf" class="panel">
       <h2>Images to PDF</h2>
-      <p class="hint">Reorder images, pick A4 or Auto page size, apply scan filter, tune brightness & dark fonts, and set a custom filename.</p>
+      <p class="hint">Reorder images, compare Original vs Live Output preview, pick A4 or Auto size, apply scan filter, tune brightness & dark fonts, and set a custom filename.</p>
       <label for="imgFiles">Select JPG or PNG images</label>
       <input id="imgFiles" type="file" accept="image/jpeg,image/png" multiple />
 
       <div id="imgQueue" class="img-queue"></div>
+
+      <div class="preview-compare" id="imgPreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">Input (Original)</div>
+          <img id="imgInputPreview" alt="Original Preview" />
+        </div>
+        <div class="preview-box">
+          <div class="preview-title">Output (Live Preview)</div>
+          <canvas id="imgOutputPreview"></canvas>
+        </div>
+      </div>
 
       <div class="grid-2">
         <div>
@@ -559,6 +616,12 @@
         <option value="simple">1, 2, 3</option>
         <option value="of">Page 1 of N</option>
       </select>
+      <div class="preview-compare" id="numPreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">PDF Page 1 Preview</div>
+          <canvas id="numPreviewCanvas"></canvas>
+        </div>
+      </div>
       <button class="primary" id="numBtn">Stamp & Download PDF</button>
       <div class="status" id="numStatus"></div>
     </section>
@@ -569,6 +632,14 @@
       <p class="hint">Extract text from digital PDFs instantly, or run <strong>OCR</strong> on scanned PDFs and JPG/PNG images (English & Hindi).</p>
       <label for="extractFile">Select a PDF or Image (JPG/PNG)</label>
       <input id="extractFile" type="file" accept="application/pdf,image/jpeg,image/png" />
+
+      <div class="preview-compare" id="extractPreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">Input Preview</div>
+          <img id="extractImgPreview" alt="Input Preview" style="display:none;" />
+          <canvas id="extractPdfCanvas" style="display:none;"></canvas>
+        </div>
+      </div>
 
       <label for="extractMode">Extraction Mode</label>
       <select id="extractMode">
@@ -695,6 +766,28 @@
       return Array.from(pages).sort((x, y) => x - y);
     }
 
+    async function renderPdfPagePreview(file, canvasId, wrapId, rotationDeg = 0) {
+      const wrap = document.getElementById(wrapId);
+      const canvas = document.getElementById(canvasId);
+      if (!file || !window.pdfjsLib) {
+        if (wrap) wrap.style.display = 'none';
+        return;
+      }
+      try {
+        const data = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 0.7, rotation: rotationDeg });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        wrap.style.display = 'grid';
+      } catch (_) {
+        wrap.style.display = 'none';
+      }
+    }
+
     // 1. MERGE
     document.getElementById('mergeBtn').addEventListener('click', async () => {
       const files = Array.from(document.getElementById('mergeFiles').files || []);
@@ -737,9 +830,19 @@
     });
 
     // 3. ROTATE
+    const rotateFileInput = document.getElementById('rotateFile');
+    const rotateDegSelect = document.getElementById('rotateDeg');
+    function refreshRotatePreview() {
+      const f = rotateFileInput.files?.[0];
+      const deg = parseInt(rotateDegSelect.value || '0', 10);
+      renderPdfPagePreview(f, 'rotatePreviewCanvas', 'rotatePreviewWrap', deg);
+    }
+    rotateFileInput.addEventListener('change', refreshRotatePreview);
+    rotateDegSelect.addEventListener('change', refreshRotatePreview);
+
     document.getElementById('rotateBtn').addEventListener('click', async () => {
-      const file = document.getElementById('rotateFile').files?.[0];
-      const angle = parseInt(document.getElementById('rotateDeg').value, 10);
+      const file = rotateFileInput.files?.[0];
+      const angle = parseInt(rotateDegSelect.value, 10);
       if (!file) return setStatus('rotateStatus', 'Please select a PDF file.');
       setStatus('rotateStatus', 'Rotating pages...');
       try {
@@ -752,25 +855,86 @@
       }
     });
 
-    // 4. IMAGES TO PDF (with Reorder, A4/Auto, Filter, Brightness, Dark Fonts, Custom Name)
+    // 4. IMAGES TO PDF (with Reorder, Live Input/Output Preview, A4/Auto, Filter, Brightness, Dark Fonts, Custom Name)
     let imgQueue = [];
+    let selectedImgIdx = 0;
     const imgInput = document.getElementById('imgFiles');
     const imgQueueEl = document.getElementById('imgQueue');
+    const imgFilterSelect = document.getElementById('imgFilter');
     const brightSlider = document.getElementById('imgBrightness');
     const darkSlider = document.getElementById('imgDarkFonts');
 
+    function fileToImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
+        img.src = url;
+      });
+    }
+
+    async function renderImgLivePreview() {
+      const wrap = document.getElementById('imgPreviewWrap');
+      if (!imgQueue.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+      if (selectedImgIdx >= imgQueue.length) selectedImgIdx = 0;
+      const item = imgQueue[selectedImgIdx];
+
+      const inImg = document.getElementById('imgInputPreview');
+      inImg.src = item.url;
+
+      const img = await fileToImage(item.file);
+      const canvas = document.getElementById('imgOutputPreview');
+      const maxW = 540;
+      const natW = img.naturalWidth || img.width;
+      const natH = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxW / natW);
+      canvas.width = Math.max(1, Math.round(natW * scale));
+      canvas.height = Math.max(1, Math.round(natH * scale));
+
+      const ctx = canvas.getContext('2d');
+      const filterMode = imgFilterSelect.value;
+      const brightnessPct = parseInt(brightSlider.value, 10);
+      const contrastPct = parseInt(darkSlider.value, 10);
+
+      const filters = [`brightness(${brightnessPct}%)`, `contrast(${contrastPct}%)`];
+      if (filterMode === 'gray' || filterMode === 'bw') filters.push('grayscale(100%)');
+      ctx.filter = filters.join(' ');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      if (filterMode === 'bw') {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const val = lum > 155 ? 255 : 0;
+          d[i] = d[i + 1] = d[i + 2] = val;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      wrap.style.display = 'grid';
+    }
+
     brightSlider.addEventListener('input', () => {
       document.getElementById('imgBrightnessVal').textContent = brightSlider.value + '%';
+      renderImgLivePreview();
     });
     darkSlider.addEventListener('input', () => {
       document.getElementById('imgDarkFontsVal').textContent = darkSlider.value + '%';
+      renderImgLivePreview();
     });
+    imgFilterSelect.addEventListener('change', renderImgLivePreview);
 
     function renderImgQueue() {
       imgQueueEl.innerHTML = '';
       imgQueue.forEach((item, idx) => {
         const card = document.createElement('div');
-        card.className = 'img-item';
+        card.className = 'img-item' + (idx === selectedImgIdx ? ' selected' : '');
+        card.onclick = () => { selectedImgIdx = idx; renderImgQueue(); renderImgLivePreview(); };
+
         const img = document.createElement('img');
         img.src = item.url;
         img.alt = item.file.name;
@@ -784,28 +948,37 @@
         upBtn.type = 'button';
         upBtn.textContent = '↑';
         upBtn.disabled = idx === 0;
-        upBtn.onclick = () => {
+        upBtn.onclick = e => {
+          e.stopPropagation();
           [imgQueue[idx - 1], imgQueue[idx]] = [imgQueue[idx], imgQueue[idx - 1]];
+          if (selectedImgIdx === idx) selectedImgIdx = idx - 1;
           renderImgQueue();
+          renderImgLivePreview();
         };
 
         const downBtn = document.createElement('button');
         downBtn.type = 'button';
         downBtn.textContent = '↓';
         downBtn.disabled = idx === imgQueue.length - 1;
-        downBtn.onclick = () => {
+        downBtn.onclick = e => {
+          e.stopPropagation();
           [imgQueue[idx + 1], imgQueue[idx]] = [imgQueue[idx], imgQueue[idx + 1]];
+          if (selectedImgIdx === idx) selectedImgIdx = idx + 1;
           renderImgQueue();
+          renderImgLivePreview();
         };
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'del';
         delBtn.textContent = '✕';
-        delBtn.onclick = () => {
+        delBtn.onclick = e => {
+          e.stopPropagation();
           URL.revokeObjectURL(item.url);
           imgQueue.splice(idx, 1);
+          if (selectedImgIdx >= imgQueue.length) selectedImgIdx = Math.max(0, imgQueue.length - 1);
           renderImgQueue();
+          renderImgLivePreview();
         };
 
         actions.append(upBtn, downBtn, delBtn);
@@ -818,18 +991,10 @@
       const files = Array.from(imgInput.files || []);
       imgQueue.forEach(x => URL.revokeObjectURL(x.url));
       imgQueue = files.map(f => ({ file: f, url: URL.createObjectURL(f) }));
+      selectedImgIdx = 0;
       renderImgQueue();
+      renderImgLivePreview();
     });
-
-    function fileToImage(file) {
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-        img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
-        img.src = url;
-      });
-    }
 
     async function processImageWithControls(file, filterMode, brightnessPct, contrastPct) {
       const img = await fileToImage(file);
@@ -862,7 +1027,7 @@
     document.getElementById('imgBtn').addEventListener('click', async () => {
       if (!imgQueue.length) return setStatus('imgStatus', 'Please select at least one JPG or PNG image.');
       const pageSize = document.getElementById('imgPageSize').value;
-      const filterMode = document.getElementById('imgFilter').value;
+      const filterMode = imgFilterSelect.value;
       const brightnessPct = parseInt(brightSlider.value, 10);
       const contrastPct = parseInt(darkSlider.value, 10);
       const rawName = (document.getElementById('imgFileName').value || 'officepdf-images')
@@ -947,8 +1112,13 @@
     });
 
     // 6. ADD PAGE NUMBERS
+    const numFileInput = document.getElementById('numFile');
+    numFileInput.addEventListener('change', () => {
+      renderPdfPagePreview(numFileInput.files?.[0], 'numPreviewCanvas', 'numPreviewWrap', 0);
+    });
+
     document.getElementById('numBtn').addEventListener('click', async () => {
-      const file = document.getElementById('numFile').files?.[0];
+      const file = numFileInput.files?.[0];
       const style = document.getElementById('numStyle').value;
       if (!file) return setStatus('numStatus', 'Please select a PDF file.');
       setStatus('numStatus', 'Adding page numbers...');
@@ -978,8 +1148,31 @@
     });
 
     // 7. EXTRACT TEXT & OCR
+    const extractFileInput = document.getElementById('extractFile');
+    extractFileInput.addEventListener('change', async () => {
+      const file = extractFileInput.files?.[0];
+      const wrap = document.getElementById('extractPreviewWrap');
+      const imgEl = document.getElementById('extractImgPreview');
+      const canvasEl = document.getElementById('extractPdfCanvas');
+
+      if (!file) {
+        wrap.style.display = 'none';
+        return;
+      }
+      if (file.type.startsWith('image/')) {
+        canvasEl.style.display = 'none';
+        imgEl.style.display = 'inline-block';
+        imgEl.src = URL.createObjectURL(file);
+        wrap.style.display = 'grid';
+      } else {
+        imgEl.style.display = 'none';
+        canvasEl.style.display = 'inline-block';
+        await renderPdfPagePreview(file, 'extractPdfCanvas', 'extractPreviewWrap', 0);
+      }
+    });
+
     document.getElementById('extractBtn').addEventListener('click', async () => {
-      const file = document.getElementById('extractFile').files?.[0];
+      const file = extractFileInput.files?.[0];
       const mode = document.getElementById('extractMode').value;
       const lang = document.getElementById('ocrLang').value;
       const outBox = document.getElementById('extractedOutput');
