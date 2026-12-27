@@ -245,6 +245,12 @@
       letter-spacing: 0.3px;
     }
 
+    .preview-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
     .preview-box img, .preview-box canvas {
       max-width: 100%;
       max-height: 260px;
@@ -485,22 +491,56 @@
     <!-- 1. MERGE -->
     <section id="merge" class="panel active">
       <h2>Merge PDFs</h2>
-      <p class="hint">Combine two or more PDF files into one single document in the order selected.</p>
+      <p class="hint">Combine two or more PDF files. Preview first, then download.</p>
       <label for="mergeFiles">Select 2 or more PDF files</label>
       <input id="mergeFiles" type="file" accept="application/pdf" multiple />
-      <button class="primary" id="mergeBtn">Merge & Download PDF</button>
+
+      <div class="preview-compare" id="mergePreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">Input (First PDF - Page 1)</div>
+          <canvas id="mergeInputCanvas"></canvas>
+          <div class="preview-meta" id="mergeInputMeta"></div>
+        </div>
+        <div class="preview-box">
+          <div class="preview-title">Output (Merged Preview)</div>
+          <canvas id="mergeOutputCanvas"></canvas>
+          <div class="preview-meta" id="mergeOutputMeta"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="secondary" id="mergePreviewBtn" type="button">Generate Preview</button>
+        <button class="primary" id="mergeBtn">Download Merged PDF</button>
+      </div>
       <div class="status" id="mergeStatus"></div>
     </section>
 
     <!-- 2. SPLIT -->
     <section id="split" class="panel">
       <h2>Split / Extract Pages</h2>
-      <p class="hint">Keep only the pages you need (for example: <strong>1-3, 5</strong>).</p>
+      <p class="hint">Keep only the pages you need (for example: <strong>1-3, 5</strong>). Preview first, then download.</p>
       <label for="splitFile">Select a PDF file</label>
       <input id="splitFile" type="file" accept="application/pdf" />
       <label for="splitRanges">Page numbers / ranges</label>
       <input id="splitRanges" type="text" placeholder="e.g. 1-2, 4" />
-      <button class="primary" id="splitBtn">Extract & Download PDF</button>
+
+      <div class="preview-compare" id="splitPreviewWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">Input (Original Page 1)</div>
+          <canvas id="splitInputCanvas"></canvas>
+          <div class="preview-meta" id="splitInputMeta"></div>
+        </div>
+        <div class="preview-box">
+          <div class="preview-title">Output (First Extracted Page)</div>
+          <canvas id="splitOutputCanvas"></canvas>
+          <div class="preview-meta" id="splitOutputMeta"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="secondary" id="splitPreviewBtn" type="button">Preview Output</button>
+        <button class="primary" id="splitBtn">Download Extracted PDF</button>
+      </div>
       <div class="status" id="splitStatus"></div>
     </section>
 
@@ -516,20 +556,26 @@
         <option value="180">180°</option>
         <option value="270">270° (90° Counter-clockwise)</option>
       </select>
+
       <div class="preview-compare" id="rotatePreviewWrap" style="display:none;">
         <div class="preview-box">
-          <div class="preview-title">PDF Page 1 Preview</div>
+          <div class="preview-title">Input (Original)</div>
+          <canvas id="rotateInputCanvas"></canvas>
+        </div>
+        <div class="preview-box">
+          <div class="preview-title">Output (Rotated Preview)</div>
           <canvas id="rotatePreviewCanvas"></canvas>
         </div>
       </div>
-      <button class="primary" id="rotateBtn">Rotate & Download PDF</button>
+
+      <button class="primary" id="rotateBtn">Download Rotated PDF</button>
       <div class="status" id="rotateStatus"></div>
     </section>
 
     <!-- 4. IMAGES TO PDF -->
     <section id="img2pdf" class="panel">
       <h2>Images to PDF</h2>
-      <p class="hint">Reorder images, compare Original vs Live Output preview, pick A4 or Auto size, apply scan filter, tune brightness & dark fonts, and set a custom filename.</p>
+      <p class="hint">Reorder images, compare Original vs Live Output preview, pick A4 or Auto size, apply scan filter, tune brightness & dark fonts, and download.</p>
       <label for="imgFiles">Select JPG or PNG images</label>
       <input id="imgFiles" type="file" accept="image/jpeg,image/png" multiple />
 
@@ -584,23 +630,31 @@
       <label for="imgFileName">Custom Output File Name</label>
       <input id="imgFileName" type="text" value="officepdf-images" placeholder="e.g. my-document" />
 
-      <button class="primary" id="imgBtn">Create & Download PDF</button>
+      <button class="primary" id="imgBtn">Download PDF</button>
       <div class="status" id="imgStatus"></div>
     </section>
 
     <!-- 5. PDF TO JPG -->
     <section id="pdf2jpg" class="panel">
       <h2>PDF to JPG Converter</h2>
-      <p class="hint">Convert every page of a PDF into high-clarity JPG images and download each page directly.</p>
+      <p class="hint">Preview input PDF first, convert pages to JPG images below, then download any page you want.</p>
       <label for="pdf2jpgFile">Select a PDF file</label>
       <input id="pdf2jpgFile" type="file" accept="application/pdf" />
+
+      <div class="preview-compare" id="pdf2jpgInputWrap" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-title">Input (PDF Page 1)</div>
+          <canvas id="pdf2jpgInputCanvas"></canvas>
+        </div>
+      </div>
+
       <label for="jpgScale">Image Quality</label>
       <select id="jpgScale">
         <option value="1.5">Standard (Faster)</option>
         <option value="2" selected>High (Recommended)</option>
         <option value="2.5">Extra Sharp</option>
       </select>
-      <button class="primary" id="pdf2jpgBtn">Convert to JPGs</button>
+      <button class="primary" id="pdf2jpgBtn">Generate JPG Output Preview</button>
       <div class="status" id="pdf2jpgStatus"></div>
       <div class="jpg-grid" id="jpgGrid"></div>
     </section>
@@ -608,7 +662,7 @@
     <!-- 6. ADD PAGE NUMBERS -->
     <section id="pagenum" class="panel">
       <h2>Add Page Numbers</h2>
-      <p class="hint">Stamp neat page numbers (1, 2, 3...) at the bottom centre of every page.</p>
+      <p class="hint">Preview page numbers (1, 2, 3...) at the bottom centre before downloading.</p>
       <label for="numFile">Select a PDF file</label>
       <input id="numFile" type="file" accept="application/pdf" />
       <label for="numStyle">Numbering Style</label>
@@ -616,20 +670,26 @@
         <option value="simple">1, 2, 3</option>
         <option value="of">Page 1 of N</option>
       </select>
+
       <div class="preview-compare" id="numPreviewWrap" style="display:none;">
         <div class="preview-box">
-          <div class="preview-title">PDF Page 1 Preview</div>
+          <div class="preview-title">Input (Original)</div>
+          <canvas id="numInputCanvas"></canvas>
+        </div>
+        <div class="preview-box">
+          <div class="preview-title">Output (With Page Number)</div>
           <canvas id="numPreviewCanvas"></canvas>
         </div>
       </div>
-      <button class="primary" id="numBtn">Stamp & Download PDF</button>
+
+      <button class="primary" id="numBtn">Download Numbered PDF</button>
       <div class="status" id="numStatus"></div>
     </section>
 
     <!-- 7. EXTRACT TEXT & OCR -->
     <section id="extract" class="panel">
       <h2>Extract Text & OCR</h2>
-      <p class="hint">Extract text from digital PDFs instantly, or run <strong>OCR</strong> on scanned PDFs and JPG/PNG images (English & Hindi).</p>
+      <p class="hint">Extract text from digital PDFs instantly, or run <strong>OCR</strong> on scanned PDFs and JPG/PNG images (English & Hindi). Review text before copying or downloading.</p>
       <label for="extractFile">Select a PDF or Image (JPG/PNG)</label>
       <input id="extractFile" type="file" accept="application/pdf,image/jpeg,image/png" />
 
@@ -655,14 +715,14 @@
       </select>
 
       <div class="btn-row">
-        <button class="primary" id="extractBtn">Extract Text</button>
+        <button class="primary" id="extractBtn">Preview Extracted Text</button>
         <button class="secondary" id="copyTextBtn" type="button">Copy Text</button>
         <button class="secondary" id="downloadTxtBtn" type="button">Download .txt</button>
       </div>
 
       <div class="status" id="extractStatus"></div>
 
-      <label for="extractedOutput">Extracted Text</label>
+      <label for="extractedOutput">Output (Extracted Text Preview)</label>
       <textarea id="extractedOutput" class="out-box" placeholder="Extracted text will appear here..."></textarea>
     </section>
   </main>
@@ -672,7 +732,7 @@
   </footer>
 
   <script>
-    // Anti-Theft Protection (Right-click, DevTools shortcuts, Save/View-Source lock)
+    // Anti-Theft Protection
     document.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
@@ -709,11 +769,9 @@
         const match = cat === 'all' || t.dataset.cat === cat;
         t.classList.toggle('hidden-tab', !match);
       });
-      if (cat === 'img2pdf') {
-        activateTab('img2pdf');
-      } else if (cat === 'extract') {
-        activateTab('extract');
-      } else {
+      if (cat === 'img2pdf') activateTab('img2pdf');
+      else if (cat === 'extract') activateTab('extract');
+      else {
         const currentActive = document.querySelector('.tab.active');
         if (!currentActive || currentActive.classList.contains('hidden-tab')) {
           const firstVisible = document.querySelector('.tab:not(.hidden-tab)');
@@ -766,65 +824,152 @@
       return Array.from(pages).sort((x, y) => x - y);
     }
 
-    async function renderPdfPagePreview(file, canvasId, wrapId, rotationDeg = 0) {
-      const wrap = document.getElementById(wrapId);
+    async function renderPdfPageToCanvas(arrayBuffer, canvasId, pageNumber = 1, rotationDeg = 0) {
       const canvas = document.getElementById(canvasId);
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pNum = Math.min(Math.max(1, pageNumber), pdf.numPages);
+      const page = await pdf.getPage(pNum);
+      const viewport = page.getViewport({ scale: 0.7, rotation: rotationDeg });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      return pdf.numPages;
+    }
+
+    async function renderPdfPagePreview(file, canvasId, wrapId, rotationDeg = 0, pageNumber = 1) {
+      const wrap = document.getElementById(wrapId);
       if (!file || !window.pdfjsLib) {
         if (wrap) wrap.style.display = 'none';
-        return;
+        return 0;
       }
       try {
         const data = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data }).promise;
-        const page = await pdf.getPage(1);
-        const viewport = page.getViewport({ scale: 0.7, rotation: rotationDeg });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        const total = await renderPdfPageToCanvas(data, canvasId, pageNumber, rotationDeg);
         wrap.style.display = 'grid';
+        return total;
       } catch (_) {
         wrap.style.display = 'none';
+        return 0;
       }
     }
 
     // 1. MERGE
-    document.getElementById('mergeBtn').addEventListener('click', async () => {
-      const files = Array.from(document.getElementById('mergeFiles').files || []);
-      if (files.length < 2) return setStatus('mergeStatus', 'Please select at least 2 PDF files.');
-      setStatus('mergeStatus', 'Merging your PDFs...');
+    let mergedCacheBytes = null;
+    const mergeFilesInput = document.getElementById('mergeFiles');
+
+    mergeFilesInput.addEventListener('change', async () => {
+      mergedCacheBytes = null;
+      const files = Array.from(mergeFilesInput.files || []);
+      if (!files.length) {
+        document.getElementById('mergePreviewWrap').style.display = 'none';
+        return;
+      }
+      const total = await renderPdfPagePreview(files[0], 'mergeInputCanvas', 'mergePreviewWrap', 0, 1);
+      document.getElementById('mergeInputMeta').textContent = `${files.length} file(s) selected • First PDF has ${total} page(s)`;
+      document.getElementById('mergeOutputMeta').textContent = 'Click "Generate Preview" to see merged output.';
+    });
+
+    async function buildMergedPdf() {
+      const files = Array.from(mergeFilesInput.files || []);
+      if (files.length < 2) {
+        setStatus('mergeStatus', 'Please select at least 2 PDF files.');
+        return null;
+      }
+      const merged = await PDFDocument.create();
+      for (const f of files) {
+        const doc = await PDFDocument.load(await f.arrayBuffer());
+        const copied = await merged.copyPages(doc, doc.getPageIndices());
+        copied.forEach(p => merged.addPage(p));
+      }
+      const bytes = await merged.save();
+      mergedCacheBytes = bytes;
+      const totalPages = await renderPdfPageToCanvas(bytes.slice().buffer, 'mergeOutputCanvas', 1, 0);
+      document.getElementById('mergePreviewWrap').style.display = 'grid';
+      document.getElementById('mergeOutputMeta').textContent = `Merged Output: ${totalPages} total page(s)`;
+      return bytes;
+    }
+
+    document.getElementById('mergePreviewBtn').addEventListener('click', async () => {
+      setStatus('mergeStatus', 'Generating merged preview...');
       try {
-        const merged = await PDFDocument.create();
-        for (const f of files) {
-          const doc = await PDFDocument.load(await f.arrayBuffer());
-          const copied = await merged.copyPages(doc, doc.getPageIndices());
-          copied.forEach(p => merged.addPage(p));
-        }
-        downloadBytes(await merged.save(), 'officepdf-merged.pdf');
+        const bytes = await buildMergedPdf();
+        if (bytes) setStatus('mergeStatus', 'Preview ready! Check Output above, then click Download Merged PDF.');
+      } catch (_) {
+        setStatus('mergeStatus', 'Error: Could not merge one of the PDFs.');
+      }
+    });
+
+    document.getElementById('mergeBtn').addEventListener('click', async () => {
+      try {
+        const bytes = mergedCacheBytes || await buildMergedPdf();
+        if (!bytes) return;
+        downloadBytes(bytes, 'officepdf-merged.pdf');
         setStatus('mergeStatus', 'Done! officepdf-merged.pdf downloaded.');
-      } catch (e) {
-        setStatus('mergeStatus', 'Error: Could not merge one of the PDFs (it may be password-protected).');
+      } catch (_) {
+        setStatus('mergeStatus', 'Error: Could not merge one of the PDFs.');
       }
     });
 
     // 2. SPLIT
-    document.getElementById('splitBtn').addEventListener('click', async () => {
-      const file = document.getElementById('splitFile').files?.[0];
-      const rangeStr = document.getElementById('splitRanges').value;
-      if (!file) return setStatus('splitStatus', 'Please select a PDF file.');
-      setStatus('splitStatus', 'Extracting pages...');
+    let splitCacheBytes = null;
+    const splitFileInput = document.getElementById('splitFile');
+    const splitRangesInput = document.getElementById('splitRanges');
+
+    splitFileInput.addEventListener('change', async () => {
+      splitCacheBytes = null;
+      const f = splitFileInput.files?.[0];
+      if (!f) {
+        document.getElementById('splitPreviewWrap').style.display = 'none';
+        return;
+      }
+      const total = await renderPdfPagePreview(f, 'splitInputCanvas', 'splitPreviewWrap', 0, 1);
+      document.getElementById('splitInputMeta').textContent = `Original PDF: ${total} page(s)`;
+      document.getElementById('splitOutputMeta').textContent = 'Enter range & click "Preview Output".';
+    });
+    splitRangesInput.addEventListener('input', () => { splitCacheBytes = null; });
+
+    async function buildSplitPdf() {
+      const file = splitFileInput.files?.[0];
+      const rangeStr = splitRangesInput.value;
+      if (!file) {
+        setStatus('splitStatus', 'Please select a PDF file.');
+        return null;
+      }
+      const src = await PDFDocument.load(await file.arrayBuffer());
+      const indices = parseRanges(rangeStr, src.getPageCount());
+      if (!indices.length) {
+        setStatus('splitStatus', 'Enter valid page numbers between 1 and ' + src.getPageCount() + '.');
+        return null;
+      }
+      const out = await PDFDocument.create();
+      const copied = await out.copyPages(src, indices);
+      copied.forEach(p => out.addPage(p));
+      const bytes = await out.save();
+      splitCacheBytes = bytes;
+      const outTotal = await renderPdfPageToCanvas(bytes.slice().buffer, 'splitOutputCanvas', 1, 0);
+      document.getElementById('splitPreviewWrap').style.display = 'grid';
+      document.getElementById('splitOutputMeta').textContent = `Extracted Output: ${outTotal} page(s) (${indices.map(i => i + 1).join(', ')})`;
+      return bytes;
+    }
+
+    document.getElementById('splitPreviewBtn').addEventListener('click', async () => {
+      setStatus('splitStatus', 'Generating extracted preview...');
       try {
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        const indices = parseRanges(rangeStr, src.getPageCount());
-        if (!indices.length) {
-          return setStatus('splitStatus', 'Enter valid page numbers between 1 and ' + src.getPageCount() + '.');
-        }
-        const out = await PDFDocument.create();
-        const copied = await out.copyPages(src, indices);
-        copied.forEach(p => out.addPage(p));
-        downloadBytes(await out.save(), 'officepdf-extracted.pdf');
+        const bytes = await buildSplitPdf();
+        if (bytes) setStatus('splitStatus', 'Preview ready! Check Output above, then click Download Extracted PDF.');
+      } catch (_) {
+        setStatus('splitStatus', 'Error: Could not process this PDF.');
+      }
+    });
+
+    document.getElementById('splitBtn').addEventListener('click', async () => {
+      try {
+        const bytes = splitCacheBytes || await buildSplitPdf();
+        if (!bytes) return;
+        downloadBytes(bytes, 'officepdf-extracted.pdf');
         setStatus('splitStatus', 'Done! officepdf-extracted.pdf downloaded.');
-      } catch (e) {
+      } catch (_) {
         setStatus('splitStatus', 'Error: Could not process this PDF.');
       }
     });
@@ -832,10 +977,11 @@
     // 3. ROTATE
     const rotateFileInput = document.getElementById('rotateFile');
     const rotateDegSelect = document.getElementById('rotateDeg');
-    function refreshRotatePreview() {
+    async function refreshRotatePreview() {
       const f = rotateFileInput.files?.[0];
       const deg = parseInt(rotateDegSelect.value || '0', 10);
-      renderPdfPagePreview(f, 'rotatePreviewCanvas', 'rotatePreviewWrap', deg);
+      await renderPdfPagePreview(f, 'rotateInputCanvas', 'rotatePreviewWrap', 0);
+      await renderPdfPagePreview(f, 'rotatePreviewCanvas', 'rotatePreviewWrap', deg);
     }
     rotateFileInput.addEventListener('change', refreshRotatePreview);
     rotateDegSelect.addEventListener('change', refreshRotatePreview);
@@ -850,12 +996,12 @@
         doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
         downloadBytes(await doc.save(), 'officepdf-rotated.pdf');
         setStatus('rotateStatus', 'Done! officepdf-rotated.pdf downloaded.');
-      } catch (e) {
+      } catch (_) {
         setStatus('rotateStatus', 'Error: Could not rotate this PDF.');
       }
     });
 
-    // 4. IMAGES TO PDF (with Reorder, Live Input/Output Preview, A4/Auto, Filter, Brightness, Dark Fonts, Custom Name)
+    // 4. IMAGES TO PDF
     let imgQueue = [];
     let selectedImgIdx = 0;
     const imgInput = document.getElementById('imgFiles');
@@ -883,9 +1029,7 @@
       if (selectedImgIdx >= imgQueue.length) selectedImgIdx = 0;
       const item = imgQueue[selectedImgIdx];
 
-      const inImg = document.getElementById('imgInputPreview');
-      inImg.src = item.url;
-
+      document.getElementById('imgInputPreview').src = item.url;
       const img = await fileToImage(item.file);
       const canvas = document.getElementById('imgOutputPreview');
       const maxW = 540;
@@ -1066,14 +1210,19 @@
         }
         downloadBytes(await doc.save(), outName);
         setStatus('imgStatus', `Done! ${outName} downloaded.`);
-      } catch (e) {
+      } catch (_) {
         setStatus('imgStatus', 'Error: Could not convert one of the images.');
       }
     });
 
     // 5. PDF TO JPG
+    const pdf2jpgFileInput = document.getElementById('pdf2jpgFile');
+    pdf2jpgFileInput.addEventListener('change', () => {
+      renderPdfPagePreview(pdf2jpgFileInput.files?.[0], 'pdf2jpgInputCanvas', 'pdf2jpgInputWrap', 0);
+    });
+
     document.getElementById('pdf2jpgBtn').addEventListener('click', async () => {
-      const file = document.getElementById('pdf2jpgFile').files?.[0];
+      const file = pdf2jpgFileInput.files?.[0];
       const scale = parseFloat(document.getElementById('jpgScale').value);
       const grid = document.getElementById('jpgGrid');
       grid.innerHTML = '';
@@ -1105,21 +1254,37 @@
           card.appendChild(link);
           grid.appendChild(card);
         }
-        setStatus('pdf2jpgStatus', `Done! ${pdf.numPages} page(s) ready to download below.`);
-      } catch (e) {
+        setStatus('pdf2jpgStatus', `Done! ${pdf.numPages} page(s) ready to review & download below.`);
+      } catch (_) {
         setStatus('pdf2jpgStatus', 'Error: Could not render this PDF to JPG.');
       }
     });
 
     // 6. ADD PAGE NUMBERS
     const numFileInput = document.getElementById('numFile');
-    numFileInput.addEventListener('change', () => {
-      renderPdfPagePreview(numFileInput.files?.[0], 'numPreviewCanvas', 'numPreviewWrap', 0);
-    });
+    const numStyleSelect = document.getElementById('numStyle');
+    async function refreshNumPreview() {
+      const f = numFileInput.files?.[0];
+      if (!f) {
+        document.getElementById('numPreviewWrap').style.display = 'none';
+        return;
+      }
+      await renderPdfPagePreview(f, 'numInputCanvas', 'numPreviewWrap', 0);
+      await renderPdfPagePreview(f, 'numPreviewCanvas', 'numPreviewWrap', 0);
+      const canvas = document.getElementById('numPreviewCanvas');
+      const ctx = canvas.getContext('2d');
+      const label = numStyleSelect.value === 'of' ? 'Page 1 of N' : '1';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, canvas.width / 2, canvas.height - 14);
+    }
+    numFileInput.addEventListener('change', refreshNumPreview);
+    numStyleSelect.addEventListener('change', refreshNumPreview);
 
     document.getElementById('numBtn').addEventListener('click', async () => {
       const file = numFileInput.files?.[0];
-      const style = document.getElementById('numStyle').value;
+      const style = numStyleSelect.value;
       if (!file) return setStatus('numStatus', 'Please select a PDF file.');
       setStatus('numStatus', 'Adding page numbers...');
       try {
@@ -1142,7 +1307,7 @@
         });
         downloadBytes(await doc.save(), 'officepdf-numbered.pdf');
         setStatus('numStatus', 'Done! officepdf-numbered.pdf downloaded.');
-      } catch (e) {
+      } catch (_) {
         setStatus('numStatus', 'Error: Could not add page numbers to this PDF.');
       }
     });
@@ -1197,7 +1362,7 @@
               }
             });
             outBox.value = (res.data.text || '').trim();
-            return setStatus('extractStatus', 'Done! OCR text extracted from image.');
+            return setStatus('extractStatus', 'Done! Check Output text below before copying/downloading.');
           }
 
           const data = await file.arrayBuffer();
@@ -1224,7 +1389,7 @@
             fullText += `--- Page ${i} ---\n${(res.data.text || '').trim()}\n\n`;
           }
           outBox.value = fullText.trim();
-          setStatus('extractStatus', `Done! OCR completed for ${pdf.numPages} page(s).`);
+          setStatus('extractStatus', `Done! OCR completed for ${pdf.numPages} page(s). Review below before downloading.`);
           return;
         }
 
@@ -1244,9 +1409,9 @@
         if (!fullText.replace(/--- Page \d+ ---/g, '').trim()) {
           setStatus('extractStatus', 'No selectable text found. Switch Extraction Mode to "OCR Scan" for scanned PDFs.');
         } else {
-          setStatus('extractStatus', `Done! Extracted text from ${pdf.numPages} page(s).`);
+          setStatus('extractStatus', `Done! Extracted text from ${pdf.numPages} page(s). Review below before downloading.`);
         }
-      } catch (e) {
+      } catch (_) {
         setStatus('extractStatus', 'Error: Could not extract text from this file.');
       }
     });
